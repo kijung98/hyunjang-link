@@ -71,6 +71,14 @@ textarea{min-height:84px;resize:vertical}
 .msg{font-size:14.5px;border-radius:10px;padding:10px 12px;background:var(--primary-tint);color:var(--primary)}.msg.err{background:var(--warn-tint);color:var(--warn)}
 .hist li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14.5px}.hist li:first-child{border-top:0}.hist span{color:var(--muted)}
 .vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.steps li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:15px}.steps li:first-child{border-top:0}
+.steps li.done{color:var(--muted)}.steps li .mono{font-size:14px;color:var(--muted)}
+.steps .st{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;margin-left:6px;background:var(--primary-tint);color:var(--primary);vertical-align:1px}
+.big{font-size:40px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.gal button{border:0;padding:0;aspect-ratio:1;border-radius:10px;background:var(--raised) center/cover no-repeat;cursor:pointer}
+.view{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;z-index:9;color:#fff}
+.view img{max-width:100%;max-height:80vh;border-radius:8px}.view button{font:inherit;color:#fff;background:rgba(255,255,255,.15);border:0;border-radius:10px;padding:10px 18px}
 </style>
 </head>
 <body>
@@ -121,12 +129,31 @@ function render(d,upd){const s=d.site||{};document.title=(s.name||'작업 링크
   if(ph)h+='<div class="acts"><a class="btn" href="tel:'+ph+'">사장님께 전화<small>'+esc(d.phone)+'</small></a><a class="btn" href="sms:'+ph+'?&body='+body+'">문자 보내기<small>급한 일은 전화·문자로</small></a></div>';
   h+='<div class="foot">'+(d.at?'사장님 마지막 수정 '+esc(d.at)+' · ':'')+'이 화면은 열 때마다 최신 내용으로 바뀝니다</div>';
   app.innerHTML=h;}
+const IMG={};
+async function img(p){if(IMG[p])return IMG[p];const r=await fetch(SB_URL+'/storage/v1/object/authenticated/reports/'+p.split('/').map(encodeURIComponent).join('/'),{headers:H});if(!r.ok)throw new Error(r.status);IMG[p]=URL.createObjectURL(await r.blob());return IMG[p];}
+function renderCust(d){const s=d.site||{};document.title=(s.name||'공사 진행')+' · 현장메이트';
+  let h='<header><div class="boss">'+esc(d.co)+'에서 보내 드리는 공사 진행 상황</div><h1>'+esc(s.name)+'</h1>'+(d.end?'<div class="sub">완공 예정 '+fmt(d.end)+'</div>':'')+'</header>';
+  const t=d.today;
+  if(t){const ds=d.end?Math.round((new Date(d.end)-new Date(today))/864e5):null;
+    h+='<section class="card"><div class="top"><div><div class="label">전체 진행률</div><div class="big">'+t.pct+'%</div></div>'+(ds!=null?'<span class="chip'+(ds<0?' done':' now')+'">'+(ds<0?'완공':ds===0?'오늘 완공':'완공까지 '+ds+'일')+'</span>':'')+'</div>';
+    h+='<div class="tape" aria-hidden="true"><i style="width:'+t.pct+'%"></i></div>';
+    h+='<div>'+(t.now&&t.now.length?'지금 <b>'+t.now.map(esc).join(', ')+'</b> 작업 중입니다':d.start>today?'<b>'+fmt(d.start)+'</b> 착공 예정입니다':t.pct>=100?'공사가 모두 끝났습니다':'오늘은 작업이 없는 날입니다')+(t.next?'<div class="label" style="margin-top:4px">다음 공정: '+esc(t.next.name)+' · '+fmt(t.next.start)+'</div>':'')+'</div></section>';}
+  if(d.photos&&d.photos.length){h+='<section class="card"><div class="top"><div class="pname" style="font-size:18px">현장 소식</div><span class="label">사진 '+d.photos.length+'장</span></div><div class="gal">'+d.photos.slice().reverse().map((x,i)=>'<button type="button" data-ci="'+(d.photos.length-1-i)+'" aria-label="'+esc(x.t)+' 사진 크게 보기"></button>').join('')+'</div></section>';}
+  if(d.steps&&d.steps.length)h+='<section class="card"><div class="pname" style="font-size:18px">공사 일정</div><ul class="steps">'+d.steps.map(x=>'<li class="'+(x.st==='done'?'done':'')+'"><span>'+esc(x.name)+(x.st==='now'?'<span class="st">진행 중</span>':'')+'</span><span class="mono">'+(x.start===x.end?fmt(x.start):fmt(x.start)+' – '+fmt(x.end))+'</span></li>').join('')+'</ul></section>';
+  if(d.mats&&d.mats.length)h+='<section class="card"><div class="pname" style="font-size:18px">고른 마감재</div><table><tbody>'+d.mats.map(m=>'<tr><td>'+esc(m.n)+'<small>'+esc(m.sp)+'</small></td><td class="q label">'+esc(m.ph)+'</td></tr>').join('')+'</tbody></table></section>';
+  if(d.pay&&d.pay.length)h+='<section class="card"><div class="pname" style="font-size:18px">결제 일정</div><ul class="steps">'+d.pay.map(q=>'<li class="'+(q.done?'done':'')+'"><span>'+esc(q.name)+(q.done?'<span class="st" style="background:var(--raised);color:var(--done)">완료</span>':'')+'</span><span class="mono">'+fmt(q.date)+'</span></li>').join('')+'</ul></section>';
+  const ph=tel(d.phone);if(ph)h+='<a class="btn" href="tel:'+ph+'">담당자에게 전화<small>'+esc(d.phone)+'</small></a>';
+  h+='<div class="foot">'+(d.at?'마지막 업데이트 '+esc(d.at)+' · ':'')+'이 화면은 열 때마다 최신 내용으로 바뀝니다</div>';
+  app.innerHTML=h;document.getElementById('rep').innerHTML='';
+  app.querySelectorAll('[data-ci]').forEach(b=>{const x=d.photos[+b.dataset.ci];img(x.p).then(u=>{b.style.backgroundImage='url("'+u+'")';}).catch(()=>{});
+    b.onclick=()=>img(x.p).then(u=>{const v=document.createElement('div');v.className='view';v.innerHTML='<img alt=""><div>'+esc(x.t)+' · '+fmt(x.d)+'</div><button type="button">닫기</button>';v.querySelector('img').src=u;v.onclick=()=>v.remove();document.body.appendChild(v);}).catch(()=>{});});}
 async function load(first){if(!tok){empty('링크가 올바르지 않습니다','사장님께 받은 링크를 다시 눌러 주세요');return;}
   try{const r=await fetch(SB_URL+'/rest/v1/rpc/get_share',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify({t:tok})});
     if(!r.ok)throw new Error(r.status);const tx=await r.text();let d=null;try{d=tx?JSON.parse(tx):null;}catch(e){}
     if(!d){empty('열 수 없는 링크입니다','링크가 바뀌었거나 사용이 끝났습니다. 사장님께 새 링크를 받아 주세요');return;}
     const key=JSON.stringify(d.phases||[]);const upd=!first&&lastKey&&key!==lastKey;
     let seen='';try{seen=localStorage.getItem('hm-w-'+tok)||'';}catch(e){}
+    if(d.kind==='customer'){renderCust(d);lastKey=key;return;}
     render(d,upd||(first&&seen&&seen!==key));repInit(d);lastKey=key;try{localStorage.setItem('hm-w-'+tok,key);}catch(e){}}
   catch(e){if(first)empty('인터넷 연결을 확인해 주세요','연결되면 화면을 아래로 당기거나 다시 열어 주세요');}}
 /* ===== 사장님께 보고 (사진 · 작업 완료 · 메모) ===== */
