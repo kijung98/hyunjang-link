@@ -148,7 +148,7 @@ function phaseHtml(p,pi){const ds=p.days||[];const done=ds.filter(x=>x.d<today).
   if(o){h+='<section class="card" id="od-'+pi+'"><div class="top"><div class="pname" style="font-size:18px">작업 지시서</div>'+(o.updated?'<span class="label">'+esc(o.updated)+' 수정</span>':'')+'</div>';
     const notes=String(o.notes||'').split('\n').map(s=>s.trim()).filter(Boolean);
     if(notes.length)h+='<div><div class="label">지시사항</div><ul class="notes">'+notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul></div>';
-    if(o.mats&&o.mats.length)h+='<div><div class="label" style="margin-bottom:4px">자재 '+o.mats.length+'종</div><table><thead><tr><th>품명 · 규격</th><th class="q">수량</th></tr></thead><tbody>'+o.mats.map(m=>'<tr><td>'+esc(m.n)+(m.sp?'<small>'+esc(m.sp)+'</small>':'')+'</td><td class="q mono">'+esc(Number(m.q).toLocaleString('ko-KR'))+esc(m.u)+'</td></tr>').join('')+'</tbody></table></div>';
+    if(o.mats&&o.mats.length)h+='<div><div class="label" style="margin-bottom:4px">자재 '+o.mats.length+'종</div><table><thead><tr><th>품명 · 규격</th><th class="q">수량</th></tr></thead><tbody>'+o.mats.map(m=>'<tr><td>'+esc(m.n)+(m.c?'<small class="mono">품번 '+esc(m.c)+'</small>':'')+(m.sp?'<small>'+esc(m.sp)+'</small>':'')+'</td><td class="q mono">'+esc(Number(m.q).toLocaleString('ko-KR'))+esc(m.u)+'</td></tr>').join('')+'</tbody></table></div>';
     if(o.checks&&o.checks.length)h+='<div><div class="label">완료 기준</div><ul class="checks">'+o.checks.map(c=>'<li>'+esc(c)+'</li>').join('')+'</ul></div>';
     if(o.files&&o.files.length)h+='<div><div class="label">도면 · 참고자료 (사장님께 받으세요)</div><ul class="files">'+o.files.map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul></div>';
     if(!notes.length&&!(o.mats||[]).length&&!(o.checks||[]).length)h+='<div class="label">아직 적힌 내용이 없습니다</div>';
