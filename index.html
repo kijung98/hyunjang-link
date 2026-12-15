@@ -129,6 +129,14 @@ select,textarea,.inp,input[type=date]{min-height:48px;padding:12px!important}
 .ckl{display:flex;align-items:center;gap:8px;min-height:48px;font-size:15px}.ckl input{width:20px;height:20px;accent-color:var(--primary);flex:none}
 .vcols{font-size:13px;color:var(--primary);background:var(--primary-tint);border-radius:8px;padding:8px 12px}
 .vsave{position:sticky;bottom:0;background:var(--bg);padding:12px 0 calc(8px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line)}
+
+.xrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.xrow .btn{font-size:15px}
+.xlist{display:flex;flex-direction:column;max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.xlist li{border-top:1px solid var(--line)}.xlist li:first-child{border-top:0}
+.xlist label{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;min-height:56px}
+.xlist input{width:20px;height:20px;accent-color:var(--primary)}.xlist small{display:block;color:var(--muted);font-size:13px}.xlist span b{font-weight:600}
+.xsel{display:flex;gap:4px}
+.xinf{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--primary-tint)}.xinf small{display:block;color:var(--muted);font-size:13px;padding:0 0 4px 28px}
 </style>
 </head>
 <body>
@@ -407,12 +415,14 @@ function vrender(){const d=V.d,x=V.data;document.getElementById('tail').innerHTM
     h+='<section class="card"><div class="pname" style="font-size:18px">운영 조건</div>'
       +'<div class="v2"><div><label class="label" for="vo-cut">당일 출고 마감</label><input class="inp" id="vo-cut" value="'+esc(o.cut||'')+'" placeholder="예: 오후 2시"></div><div><label class="label" for="vo-off">휴무</label><input class="inp" id="vo-off" value="'+esc(o.off||'')+'" placeholder="예: 일요일 · 공휴일"></div></div>'
       +'<div><label class="label" for="vo-un">하차 조건</label><input class="inp" id="vo-un" value="'+esc(o.unload||'')+'" placeholder="예: 엘리베이터 하차만 · 계단은 층당 5,000원"></div>'
+      +'<div class="v2"><div><label class="label" for="vo-nm">상호 (정식 이름)</label><input class="inp" id="vo-nm" value="'+esc(o.name||'')+'" placeholder="'+esc(d.vname||'')+'"></div><div><label class="label" for="vo-ceo">대표자</label><input class="inp" id="vo-ceo" value="'+esc(o.ceo||'')+'"></div></div>'
+      +'<div><label class="label" for="vo-addr">주소 (출고지)</label><input class="inp" id="vo-addr" value="'+esc(o.addr||'')+'" placeholder="예: 인천 서구 ○○로 12"></div>'
       +'<div><label class="label" for="vo-pay">결제 안내</label><input class="inp" id="vo-pay" value="'+esc(o.pay||'')+'" placeholder="예: 월말 정산 · 첫 거래는 선입금"></div>'
       +'<div><label class="label" for="vo-ph">주문 받는 연락처</label><input class="inp" id="vo-ph" type="tel" value="'+esc(o.phone||'')+'" placeholder="010-0000-0000"></div></section>';}
-  if(V.tab==='bulk'){h+='<section class="card"><div class="pname" style="font-size:18px">엑셀 단가표 붙여넣기</div><div class="label">엑셀에서 아래 순서의 칸을 선택해 복사한 뒤 붙여 넣으세요. 첫 줄이 제목이면 자동으로 건너뜁니다.</div>'
-      +'<div class="vcols mono">품명 · 품번 · 규격 · 단위 · 단가 · 재고</div><textarea id="vb-t" style="min-height:160px" placeholder="벽 타일&#9;KT-3060W&#9;300×600 무광&#9;박스&#9;15000&#9;재고 있음"></textarea>'
-      +'<label class="ckl" for="vb-r"><input type="checkbox" id="vb-r"> 기존 상품을 모두 지우고 바꾸기 (체크 안 하면 같은 품번·품명은 단가만 고치고 나머지는 추가)</label>'
-      +'<button class="btn full" type="button" id="vb-go">읽어서 목록에 넣기</button><div id="vb-msg" hidden></div></section>';}
+  if(V.tab==='bulk'){h+='<section class="card"><div class="pname" style="font-size:18px">엑셀 파일로 한 번에</div><div class="label">쓰시던 단가표를 그대로 올려도 됩니다. 칸이 많아도 품명 · 품번 · 규격 · 단위 · 단가 · 재고 칸만 골라서 저장하고, 필요한 상품만 체크할 수 있습니다.</div>'
+      +'<label class="btn go full" for="vx-f" style="cursor:pointer">엑셀 파일 불러오기 (.xlsx · .csv)</label><input class="vh" type="file" id="vx-f" accept=".xlsx,.xlsm,.csv,.xls,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv">'
+      +'<div class="xrow"><button class="btn" type="button" id="vx-tpl">업체 단가표 양식 받기<small>드롭다운 · 자동 계산 서식</small></button><button class="btn" type="button" id="vx-exp">지금 내용 내보내기<small>상품 '+x.items.length+'개 + 업체 정보</small></button></div></section>';
+    h+='<section class="card"><div class="pname" style="font-size:18px">또는 복사해서 붙여넣기</div><div class="label">엑셀에서 표를 드래그해 복사한 뒤 붙여 넣으세요. 다음 화면에서 필요한 칸을 고릅니다.</div><textarea id="vb-t" style="min-height:120px" placeholder="엑셀에서 복사한 표를 여기에 붙여넣기"></textarea><button class="btn full" type="button" id="vb-go">붙여 넣은 표 읽기</button><div id="vb-msg" hidden></div></section>';}
   h+='<div class="vsave"><div class="label" id="v-st">'+(V.dirty?'저장하지 않은 변경이 있습니다':d.updated_at?'마지막 저장 '+new Date(d.updated_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'아직 저장하지 않았습니다')+'</div><button class="btn go full" type="button" id="v-save"'+(V.dirty?'':' disabled')+'>사장님께 저장해서 보내기</button><div id="v-msg" hidden></div></div>';
   app.innerHTML=h;vpaint();vbind();}
 function vmsg(t,err){const el=document.getElementById('v-msg');if(!el)return;el.hidden=!t;el.className='msg'+(err?' err':'');el.textContent=t||'';}
@@ -420,13 +430,15 @@ function vdirty(){V.dirty=true;const b=document.getElementById('v-save');if(b)b.
 function vshipRead(){if(V.tab!=='ship')return;const num=id=>{const v=document.getElementById(id).value.trim();return v===''?null:Math.max(0,Math.round(+v||0));};
   const opts={};VSHIP.forEach((k,i)=>{if(document.getElementById('vs-o'+i).checked)opts[k]=num('vs-f'+i);});
   V.data.ship={self:num('vs-self'),free:num('vs-free')||0,opts};
-  V.data.ops={cut:document.getElementById('vo-cut').value.trim(),off:document.getElementById('vo-off').value.trim(),unload:document.getElementById('vo-un').value.trim(),pay:document.getElementById('vo-pay').value.trim(),phone:document.getElementById('vo-ph').value.trim()};}
+  V.data.ops={cut:document.getElementById('vo-cut').value.trim(),off:document.getElementById('vo-off').value.trim(),unload:document.getElementById('vo-un').value.trim(),pay:document.getElementById('vo-pay').value.trim(),phone:document.getElementById('vo-ph').value.trim(),name:document.getElementById('vo-nm').value.trim(),ceo:document.getElementById('vo-ceo').value.trim(),addr:document.getElementById('vo-addr').value.trim()};}
 function vbind(){document.querySelectorAll('[data-vt]').forEach(b=>b.onclick=()=>{vshipRead();V.tab=b.dataset.vt;vrender();window.scrollTo(0,0);});
   const add=document.getElementById('v-add');if(add)add.onclick=()=>vitem(null);
   document.querySelectorAll('[data-ve]').forEach(b=>b.onclick=()=>vitem(+b.dataset.ve));
   const q=document.getElementById('v-q');if(q)q.oninput=()=>{const v=q.value.trim().toLowerCase();document.querySelectorAll('#v-list li').forEach(li=>li.hidden=!!v&&!li.dataset.vh.includes(v));};
   if(V.tab==='ship')app.querySelectorAll('input').forEach(i=>i.addEventListener('input',vdirty));
   const bg=document.getElementById('vb-go');if(bg)bg.onclick=vbulk;
+  const xf=document.getElementById('vx-f');if(xf)xf.onchange=e=>{const f=e.target.files[0];e.target.value='';vFile(f);};
+  const xt=document.getElementById('vx-tpl');if(xt)xt.onclick=vTemplate;const xx=document.getElementById('vx-exp');if(xx)xx.onclick=vExport;
   document.getElementById('v-save').onclick=vsave;}
 async function vsave(){if(V.busy)return;vshipRead();V.busy=true;const b=document.getElementById('v-save');b.disabled=true;b.textContent='저장하는 중';
   try{const ts=await rpc('save_vendor',{t:V.t,d:V.data});V.d.updated_at=ts;V.d.data=JSON.parse(JSON.stringify(V.data));V.dirty=false;vrender();vmsg('저장했습니다 · 사장님 앱에 자동으로 반영됩니다');}
@@ -456,16 +468,177 @@ function vitem(i){vshipRead();const isNew=i==null;const it=isNew?{id:vid(),n:'',
       if(isNew)V.data.items.unshift(it);else V.data.items[i]=it;vdirty();vrender();vmsg('목록에 반영했습니다 · 아래 "저장해서 보내기"를 눌러야 사장님께 전달됩니다');};
     const del=document.getElementById('vi-del');if(del)del.onclick=()=>{if(!confirm(it.n+' 상품을 지울까요?'))return;V.data.items.splice(i,1);it.ph.forEach(p=>fetch(SB_URL+'/storage/v1/object/vendor/'+p.split('/').map(encodeURIComponent).join('/'),{method:'DELETE',headers:H}).catch(()=>{}));vdirty();vrender();};};
   draw();}
-function vbulk(){const txt=document.getElementById('vb-t').value;const msg=(t,e)=>{const el=document.getElementById('vb-msg');el.hidden=!t;el.className='msg'+(e?' err':'');el.textContent=t;};
-  const rows=txt.split(/\r?\n/).map(l=>l.includes('\t')?l.split('\t'):l.split(',')).map(c=>c.map(x=>x.trim().replace(/^"|"$/g,''))).filter(c=>c.some(Boolean));
-  if(!rows.length){msg('붙여 넣은 내용이 없습니다',true);return;}
-  if(/품명|상품|이름/.test(rows[0][0]||''))rows.shift();
-  const add=[];let bad=0;rows.forEach(c=>{const n=c[0],pr=Math.round(+String(c[4]||'').replace(/[^0-9.]/g,'')||0);if(!n||!pr){bad++;return;}
-    add.push({id:vid(),n,c:c[1]||'',sp:c[2]||'',u:c[3]||'개',pr,st:VSTOCK.includes(c[5])?c[5]:VSTOCK[0],desc:'',ph:[]});});
-  if(!add.length){msg('읽을 수 있는 줄이 없습니다. 품명과 단가(5번째 칸)가 있는지 확인해 주세요',true);return;}
-  if(document.getElementById('vb-r').checked)V.data.items=add;
-  else add.forEach(a=>{const k=V.data.items.findIndex(x=>(a.c&&x.c===a.c)||(!a.c&&x.n===a.n&&x.sp===a.sp));if(k>=0)Object.assign(V.data.items[k],{pr:a.pr,u:a.u,st:a.st,sp:a.sp||V.data.items[k].sp});else V.data.items.push(a);});
-  vdirty();V.tab='items';vrender();vmsg(add.length+'개를 읽었습니다'+(bad?' · 품명이나 단가가 없는 '+bad+'줄은 건너뜀':'')+' · 확인 후 "저장해서 보내기"를 눌러 주세요');}
+/* ===== 엑셀 (.xlsx · .csv) 양식 내려받기 · 불러오기 · 내보내기 (외부 프로그램 없이 브라우저에서 처리) ===== */
+const XF=[['n','품명',/품명|상품명|제품명|품목|상품|이름|자재명/],['c','품번',/품번|모델|코드|제품번호|규격번호|code/i],['sp','규격',/규격|사이즈|크기|옵션|색상|사양/],['u','단위',/단위/],['pr','단가',/단가|판매가|공급가|가격|금액|원가/],['st','재고',/재고|상태|입고/],['desc','상세 설명',/상세|설명|비고|메모/]];
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
+function zipStore(files){const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+  files.forEach(([name,txt])=>{const nb=enc.encode(name),db=enc.encode(txt),cr=crc32(db);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,cr,true);h.setUint32(18,db.length,true);h.setUint32(22,db.length,true);h.setUint16(26,nb.length,true);
+    parts.push(new Uint8Array(h.buffer),nb,db);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(16,cr,true);c.setUint32(20,db.length,true);c.setUint32(24,db.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+    cd.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+db.length;});
+  const cdl=cd.reduce((a,b)=>a+b.length,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdl,true);e.setUint32(16,off,true);
+  return new Blob(parts.concat(cd,[new Uint8Array(e.buffer)]),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});}
+const xe=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'');
+const colL=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;};
+function xlsxBlob(rows,widths,sheet){const sd=rows.map((r,ri)=>'<row r="'+(ri+1)+'">'+r.map((v,ci)=>{const ref=colL(ci)+(ri+1);return typeof v==='number'?'<c r="'+ref+'"'+(ri?'':' s="1"')+'><v>'+v+'</v></c>':'<c r="'+ref+'" t="inlineStr"'+(ri?'':' s="1"')+'><is><t xml:space="preserve">'+xe(v)+'</t></is></c>';}).join('')+'</row>').join('');
+  return zipStore([['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+xe(sheet||'상품')+'" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="맑은 고딕"/></font><font><b/><sz val="11"/><name val="맑은 고딕"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EFFB"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/></cellXfs></styleSheet>'],
+    ['xl/worksheets/sheet1.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols><sheetData>'+sd+'</sheetData></worksheet>']]);}
+function vDown(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}
+async function unzip(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break;}
+  if(e<0)throw new Error('zip');const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out={};const dec=new TextDecoder();
+  for(let k=0;k<n;k++){if(dv.getUint32(p,true)!==0x02014b50)break;const meth=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+    const name=dec.decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;if(!/\.xml$|\.rels$/.test(name))continue;
+    const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true);const raw=u.subarray(ds,ds+cs);
+    if(meth===0)out[name]=dec.decode(raw);else if(meth===8){const st=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));out[name]=dec.decode(await new Response(st).arrayBuffer());}}
+  return out;}
+const xdoc=t=>new DOMParser().parseFromString(t,'application/xml');
+const tags=(el,n)=>Array.from(el.getElementsByTagNameNS('*',n));
+async function readXlsx(buf){const f=await unzip(buf);const wb=f['xl/workbook.xml'];if(!wb)throw new Error('xlsx');
+  const rel={};if(f['xl/_rels/workbook.xml.rels'])tags(xdoc(f['xl/_rels/workbook.xml.rels']),'Relationship').forEach(r=>{rel[r.getAttribute('Id')]=r.getAttribute('Target');});
+  const ss=f['xl/sharedStrings.xml']?tags(xdoc(f['xl/sharedStrings.xml']),'si').map(si=>tags(si,'t').map(t=>t.textContent).join('')):[];
+  return tags(xdoc(wb),'sheet').map(sh=>{const rid=sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||sh.getAttribute('r:id');let tg=(rel[rid]||'').replace(/^\/?xl\//,'').replace(/^\//,'');const x=f['xl/'+tg];const rows=[];
+    if(x)tags(xdoc(x),'row').forEach(r=>{const ri=(+r.getAttribute('r')||rows.length+1)-1;const arr=[];tags(r,'c').forEach((c,ci)=>{const ref=c.getAttribute('r')||'';const m=ref.match(/^([A-Z]+)/);let col=ci;
+      if(m){col=0;for(const ch of m[1])col=col*26+ch.charCodeAt(0)-64;col--;}const t=c.getAttribute('t');const v=tags(c,'v')[0];let val='';
+      if(t==='s')val=v?ss[+v.textContent]||'':'';else if(t==='inlineStr')val=tags(c,'t').map(x=>x.textContent).join('');else val=v?v.textContent:'';arr[col]=val;});
+      rows[ri]=Array.from(arr,x=>x==null?'':String(x).trim());});
+    return {name:sh.getAttribute('name')||'시트',rows:Array.from(rows,r=>r||[]).filter(r=>r.some(Boolean))};}).filter(s=>s.rows.length);}
+function readCsv(buf){let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf);}catch(e){t=new TextDecoder('euc-kr').decode(buf);}t=t.replace(/^﻿/,'');
+  const rows=[];let row=[],cur='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=ch;}
+    else if(ch==='"')q=true;else if(ch===','){row.push(cur.trim());cur='';}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(cur.trim());rows.push(row);row=[];cur='';}else cur+=ch;}
+  if(cur||row.length){row.push(cur.trim());rows.push(row);}return [{name:'CSV',rows:rows.filter(r=>r.some(Boolean))}];}
+function pasteRows(txt){return [{name:'붙여넣기',rows:txt.split(/\r?\n/).map(l=>(l.includes('\t')?l.split('\t'):l.split(',')).map(x=>x.trim().replace(/^"|"$/g,''))).filter(r=>r.some(Boolean))}];}
+function guessHead(rows){for(let i=0;i<Math.min(12,rows.length);i++){const hit=rows[i].filter(c=>c&&String(c).length<=30&&XF.some(([,,re])=>re.test(c))).length;if(hit>=2)return i;}return -1;}
+function guessMap(head){const m={};XF.forEach(([k,,re])=>{const i=head.findIndex((c,ci)=>re.test(c)&&!Object.values(m).includes(ci));m[k]=i;});
+  if(m.n<0&&!head.length)m.n=0;return m;}
+function vImport(sheets,src){if(!sheets.length){vmsg('읽을 수 있는 표가 없습니다',true);return;}
+  let si=0,best=-1;sheets.forEach((sh,i)=>{if(/업체\s*정보/.test(sh.name)&&sheets.length>1)return;const h=guessHead(sh.rows);const sc=(h>=0?100000:0)+sh.rows.length;if(sc>best){best=sc;si=i;}});const s0=sheets[si];const hr=guessHead(s0.rows);
+  V.imp={sheets,si,hr,map:hr>=0?guessMap(s0.rows[hr]):{n:0,c:1,sp:2,u:3,pr:4,st:5,desc:-1},q:'',off:new Set(),src,info:readInfo(sheets)};vimpRender();}
+function vimpRows(){const I=V.imp,rows=I.sheets[I.si].rows.slice(I.hr+1),m=I.map;
+  return rows.map((r,i)=>{const g=k=>m[k]>=0?String(r[m[k]]||'').trim():'';const pr=Math.round(+g('pr').replace(/[^0-9.]/g,'')||0);
+    return {i,n:g('n'),c:g('c'),sp:g('sp'),desc:g('desc'),u:g('u')||'개',pr,st:VSTOCK.find(x=>x===g('st'))||(/품절|없음/.test(g('st'))?'품절':/3일/.test(g('st'))?'주문 후 3일 이상':/주문|1~2|2일/.test(g('st'))?'주문 후 1~2일':VSTOCK[0])};}).filter(x=>x.n&&x.pr);}
+function vimpRender(){const I=V.imp,sh=I.sheets[I.si],head=I.hr>=0?sh.rows[I.hr]:sh.rows[0].map((_,i)=>colL(i)+'열');const cols=Math.max(...sh.rows.slice(0,50).map(r=>r.length),head.length);
+  const opt=k=>'<option value="-1">없음</option>'+Array.from({length:cols},(_,i)=>'<option value="'+i+'"'+(I.map[k]===i?' selected':'')+'>'+colL(i)+'열 · '+esc(String(head[i]||'').slice(0,14)||'(제목 없음)')+'</option>').join('');
+  const items=vimpRows(),q=I.q.toLowerCase(),shown=items.filter(x=>!q||(x.n+' '+x.c+' '+x.sp).toLowerCase().includes(q)),on=items.filter(x=>!I.off.has(x.i)).length;
+  let h='<header><div class="boss">'+esc(V.d.vname||'')+' · '+esc(I.src)+'</div><h1>필요한 칸만 고르기</h1><div class="sub">파일에 다른 칸이 많아도 아래에서 고른 칸만 저장됩니다. 나머지 칸과 다른 시트는 저장하지 않습니다.</div></header>';
+  h+='<section class="card">'+(I.sheets.length>1?'<div><label class="label" for="xi-sh">시트</label><select id="xi-sh">'+I.sheets.map((s,i)=>'<option value="'+i+'"'+(i===I.si?' selected':'')+'>'+esc(s.name)+' ('+s.rows.length+'줄)</option>').join('')+'</select></div>':'')
+    +'<div><label class="label" for="xi-hr">제목 줄</label><select id="xi-hr"><option value="-1"'+(I.hr<0?' selected':'')+'>제목 줄 없음 (첫 줄부터 상품)</option>'+sh.rows.slice(0,10).map((r,i)=>'<option value="'+i+'"'+(I.hr===i?' selected':'')+'>'+esc(r.filter(Boolean).slice(0,4).join(', ').slice(0,36))+'</option>').join('')+'</select></div>'
+    +'<div class="v2">'+XF.map(([k,l])=>'<div><label class="label" for="xi-'+k+'">'+l+(k==='n'||k==='pr'?' *':'')+'</label><select id="xi-'+k+'" data-xm="'+k+'">'+opt(k)+'</select></div>').join('')+'</div></section>';
+  h+='<section class="card"><div class="top"><div class="pname" style="font-size:18px">저장할 상품 '+on+' / '+items.length+'개</div><span class="xsel"><button class="tlink" type="button" id="xi-all">모두 선택</button><button class="tlink" type="button" id="xi-none">모두 해제</button></span></div>'
+    +(items.length?'<input class="inp" id="xi-q" type="search" placeholder="품명 · 품번으로 찾기 (예: 타일)" value="'+esc(I.q)+'"><div class="label">찾은 상품만 한 번에 고르려면 검색 후 "모두 선택"을 누르세요</div><ul class="xlist">'+shown.slice(0,300).map(x=>'<li><label><input type="checkbox" data-xi="'+x.i+'"'+(I.off.has(x.i)?'':' checked')+'><span><b>'+esc(x.n)+'</b><small>'+[x.c,x.sp,x.u].filter(Boolean).map(esc).join(' · ')+'</small></span><b class="mono">'+vwon(x.pr)+'</b></label></li>').join('')+'</ul>'+(shown.length>300?'<div class="label">처음 300개만 보입니다. 검색으로 좁혀 보세요 (선택은 전체에 적용)</div>':'')
+      :'<div class="msg err">품명과 단가 칸을 고르면 상품이 보입니다. 단가 칸에 숫자가 있는 줄만 읽습니다.</div>')
+    +'<label class="ckl" for="xi-r"><input type="checkbox" id="xi-r"> 기존 상품을 모두 지우고 바꾸기</label><div class="label">체크하지 않으면 같은 품번(품번이 없으면 같은 품명+규격)은 단가·재고만 고치고, 새 상품은 추가합니다</div>'
+    +(I.info?'<div class="xinf"><label class="ckl" for="xi-inf"><input type="checkbox" id="xi-inf" checked> <b>업체 정보 · 배송 요금도 적용</b></label><small>'+esc([I.info.ops.name,I.info.ops.phone,I.info.ship.self!=null?'자체배송 '+vwon(I.info.ship.self):'',I.info.ship.free?vwon(I.info.ship.free)+' 이상 무료':'',Object.keys(I.info.ship.opts).join(' · ')].filter(Boolean).join(' · '))+'</small></div>':'')
+    +'<button class="btn go full" type="button" id="xi-go"'+(on||I.info?'':' disabled')+'>'+(on?'선택한 '+on+'개 상품 목록에 넣기':'업체 정보만 적용하기')+'</button><button class="tlink" type="button" id="xi-x" style="align-self:center">취소</button></section>';
+  app.innerHTML=h;window.scrollTo(0,0);
+  const re=()=>{const y=window.scrollY;vimpRender();window.scrollTo(0,y);};
+  const sh2=document.getElementById('xi-sh');if(sh2)sh2.onchange=()=>{I.si=+sh2.value;const r=I.sheets[I.si].rows;I.hr=guessHead(r);I.map=I.hr>=0?guessMap(r[I.hr]):{n:0,c:1,sp:2,u:3,pr:4,st:5};I.off.clear();re();};
+  document.getElementById('xi-hr').onchange=e=>{I.hr=+e.target.value;if(I.hr>=0)I.map=guessMap(sh.rows[I.hr]);I.off.clear();re();};
+  document.querySelectorAll('[data-xm]').forEach(s=>s.onchange=()=>{I.map[s.dataset.xm]=+s.value;I.off.clear();re();});
+  const qq=document.getElementById('xi-q');if(qq)qq.onchange=()=>{I.q=qq.value.trim();re();};if(qq)qq.onkeydown=e=>{if(e.key==='Enter'){I.q=qq.value.trim();re();}};
+  document.querySelectorAll('[data-xi]').forEach(c=>c.onchange=()=>{c.checked?I.off.delete(+c.dataset.xi):I.off.add(+c.dataset.xi);re();});
+  document.getElementById('xi-all').onclick=()=>{shown.forEach(x=>I.off.delete(x.i));re();};
+  document.getElementById('xi-none').onclick=()=>{shown.forEach(x=>I.off.add(x.i));re();};
+  document.getElementById('xi-x').onclick=()=>{V.imp=null;vrender();};
+  document.getElementById('xi-go').onclick=()=>{const pick=items.filter(x=>!I.off.has(x.i)).slice(0,500).map(x=>({id:vid(),n:x.n.slice(0,100),c:x.c.slice(0,60),sp:x.sp.slice(0,100),u:x.u.slice(0,10),pr:x.pr,st:x.st,desc:x.desc.slice(0,600),ph:[]}));
+    let infoOk=false;if(I.info&&document.getElementById('xi-inf')&&document.getElementById('xi-inf').checked){V.data.ops=Object.assign({},V.data.ops,I.info.ops);V.data.ship=I.info.ship;infoOk=true;}
+    let add=0,upd=0;if(document.getElementById('xi-r').checked){V.data.items=pick;add=pick.length;}
+    else pick.forEach(a=>{const k=V.data.items.findIndex(x=>(a.c&&x.c===a.c)||(!a.c&&x.n===a.n&&x.sp===a.sp));if(k>=0){Object.assign(V.data.items[k],{pr:a.pr,u:a.u,st:a.st,sp:a.sp||V.data.items[k].sp,desc:a.desc||V.data.items[k].desc});upd++;}else{V.data.items.push(a);add++;}});
+    if(V.data.items.length>500)V.data.items.length=500;V.imp=null;vdirty();V.tab='items';vrender();vmsg((pick.length?'새 상품 '+add+'개'+(upd?', 단가 고침 '+upd+'개':''):'')+(infoOk?(pick.length?' · ':'')+'업체 정보 · 배송 요금 적용':'')+' · 확인 후 "사장님께 저장해서 보내기"를 눌러 주세요');};}
+async function vFile(f){if(!f)return;const nm=f.name.toLowerCase();try{const buf=await f.arrayBuffer();
+    if(/\.xlsx$|\.xlsm$/.test(nm)){if(typeof DecompressionStream==='undefined')throw new Error('old');vImport(await readXlsx(buf),f.name);}
+    else if(/\.csv$|\.txt$/.test(nm))vImport(readCsv(buf),f.name);
+    else if(/\.xls$/.test(nm))vmsg('예전 엑셀 형식(.xls)은 읽을 수 없습니다. 엑셀에서 "다른 이름으로 저장 > Excel 통합 문서(.xlsx)"로 저장한 뒤 올려 주세요',true);
+    else vmsg('.xlsx 또는 .csv 파일을 골라 주세요',true);}
+  catch(e){vmsg(e&&e.message==='old'?'이 휴대폰 브라우저에서는 엑셀 파일을 열 수 없습니다. 최신 버전으로 업데이트하거나 PC에서 올려 주세요':'파일을 읽지 못했습니다. 엑셀에서 .xlsx로 다시 저장해 보세요',true);}}
+
+/* ===== 현장메이트 업체 단가표 (디자인 서식 · 드롭다운 · 자동 계산 · 제목 보호) ===== */
+const TPL_PW='hjm2026';
+const TPL_TRADES=['보양','철거','설비·방수','샷시','전기','목공','타일','필름·도장','도기·수전','주방·가구','도배','바닥','조명·전기 마감','실리콘·청소','기타'];
+const TPL_UNITS=['개','박스','장','m','㎡','평','롤','통','포','kg','세트','식'];
+const TPL_ROWS=500,TPL_HR=3;
+const INFO_F=[['기본 정보'],['name','상호 (업체 이름) ★','예: ○○타일 상사'],['ceo','대표자','예: 홍길동'],['phone','주문 받는 연락처 ★','예: 010-1234-5678'],['addr','주소 (출고지)','예: 인천 서구 ○○로 12'],['pay','결제 안내','예: 월말 정산 · 첫 거래 선입금'],
+  ['운영 조건'],['cut','당일 출고 마감','예: 오후 2시'],['off','휴무','예: 일요일 · 공휴일'],['unload','하차 조건','예: 엘리베이터 하차만 · 계단 층당 5,000원'],
+  ['배송 요금 (숫자는 원 · 그때그때 다르면 "견적" · 안 하면 비워 두기)'],['self','자체배송 배송비','예: 30000'],['free','이 금액 이상 무료배송','예: 300000'],['다마스','다마스','예: 40000 또는 견적'],['라보','라보','예: 45000 또는 견적'],['1톤','1톤 화물','예: 70000 또는 견적'],['용차 (2.5톤 이상)','용차 (2.5톤 이상)','예: 견적'],['택배','택배','예: 5000']];
+function xlHash(pw){let h=0;for(let i=pw.length-1;i>=0;i--){h=((h>>14)&1)|((h<<1)&0x7fff);h^=pw.charCodeAt(i);}h=((h>>14)&1)|((h<<1)&0x7fff);h^=pw.length;h^=0xCE4B;return h.toString(16).toUpperCase();}
+function cellX(ref,v,s,f){if(f)return '<c r="'+ref+'" s="'+s+'"><f>'+xe(f)+'</f></c>';if(v===''||v==null)return '<c r="'+ref+'" s="'+s+'"/>';
+  return typeof v==='number'?'<c r="'+ref+'" s="'+s+'"><v>'+v+'</v></c>':'<c r="'+ref+'" s="'+s+'" t="inlineStr"><is><t xml:space="preserve">'+xe(v)+'</t></is></c>';}
+const TPL_STYLES='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts>'
+ +'<fonts count="7"><font><sz val="11"/><name val="맑은 고딕"/></font><font><b/><sz val="18"/><color rgb="FFFFFFFF"/><name val="맑은 고딕"/></font><font><sz val="10"/><color rgb="FFDCE6F8"/><name val="맑은 고딕"/></font><font><b/><sz val="11"/><color rgb="FF1A1A18"/><name val="맑은 고딕"/></font><font><b/><sz val="12"/><color rgb="FF1E5BC6"/><name val="맑은 고딕"/></font><font><sz val="10"/><color rgb="FF8A8780"/><name val="맑은 고딕"/></font><font><sz val="11"/><color rgb="FF5C5A55"/><name val="맑은 고딕"/></font></fonts>'
+ +'<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1E5BC6"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EFFB"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF4F5F7"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/></patternFill></fill></fills>'
+ +'<borders count="3"><border/><border><left style="thin"><color rgb="FFD5DAE3"/></left><right style="thin"><color rgb="FFD5DAE3"/></right><top style="thin"><color rgb="FFD5DAE3"/></top><bottom style="thin"><color rgb="FFD5DAE3"/></bottom></border><border><bottom style="medium"><color rgb="FF1E5BC6"/></bottom></border></borders>'
+ +'<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="13">'
+ +'<xf/>'
+ +'<xf fontId="1" fillId="2" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" indent="1"/></xf>'
+ +'<xf fontId="2" fillId="2" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" indent="1" wrapText="1"/></xf>'
+ +'<xf fontId="3" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+ +'<xf fillId="5" borderId="1" applyFill="1" applyBorder="1" applyAlignment="1" applyProtection="1"><alignment vertical="center"/><protection locked="0"/></xf>'
+ +'<xf numFmtId="164" fillId="5" borderId="1" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1" applyProtection="1"><alignment horizontal="right" vertical="center"/><protection locked="0"/></xf>'
+ +'<xf numFmtId="164" fontId="6" fillId="4" borderId="1" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+ +'<xf fontId="3" fillId="4" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" indent="1" wrapText="1"/></xf>'
+ +'<xf fontId="4" borderId="2" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>'
+ +'<xf fontId="5" applyFont="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'
+ +'<xf fontId="6" fillId="4" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+ +'<xf fillId="5" borderId="1" applyFill="1" applyBorder="1" applyAlignment="1" applyProtection="1"><alignment horizontal="center" vertical="center"/><protection locked="0"/></xf>'
+ +'<xf fillId="5" borderId="1" applyFill="1" applyBorder="1" applyAlignment="1" applyProtection="1"><alignment vertical="center" wrapText="1"/><protection locked="0"/></xf>'
+ +'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="1"><dxf><fill><patternFill patternType="solid"><bgColor rgb="FFFDECEA"/></patternFill></fill></dxf></dxfs></styleSheet>';
+const prot='<sheetProtection password="'+xlHash(TPL_PW)+'" sheet="1" objects="1" scenarios="1" formatCells="1" formatColumns="0" formatRows="0" insertRows="1" deleteRows="1" sort="0" autoFilter="0"/>';
+const dvList=(sq,list,title,msg)=>'<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" errorTitle="목록에서 골라 주세요" error="오른쪽 화살표를 눌러 목록에서 고르세요" promptTitle="'+xe(title)+'" prompt="'+xe(msg)+'" sqref="'+sq+'"><formula1>"'+xe(list.join(','))+'"</formula1></dataValidation>';
+function tplPriceSheet(items){const R=TPL_ROWS,L=TPL_HR+R;let rows='';
+  rows+='<row r="1" ht="40" customHeight="1">'+cellX('A1','현장메이트 업체 단가표',1)+['B','C','D','E','F','G','H','I','J'].map(c=>cellX(c+'1','',1)).join('')+'</row>';
+  rows+='<row r="2" ht="34" customHeight="1">'+cellX('A2','★ 칸은 꼭 입력 · 분류·단위·재고는 칸을 누르면 나오는 화살표로 선택 · 회색 칸은 자동 계산 · 다 쓰면 저장 후 현장메이트 링크의 "엑셀 파일 불러오기"로 올려 주세요',2)+['B','C','D','E','F','G','H','I','J'].map(c=>cellX(c+'2','',2)).join('')+'</row>';
+  const H=['No','분류','품명 ★','품번 · 모델명','규격','단위','단가 ★\n(원 · VAT 별도)','VAT 포함가\n(자동)','재고','상세 설명'];
+  rows+='<row r="3" ht="36" customHeight="1">'+H.map((t,i)=>cellX(colL(i)+'3',t,3)).join('')+'</row>';
+  for(let i=0;i<R;i++){const r=TPL_HR+1+i,it=items[i]||{};
+    rows+='<row r="'+r+'" ht="22" customHeight="1">'+cellX('A'+r,'',10,'IF(C'+r+'="","",ROW()-'+TPL_HR+')')+cellX('B'+r,it.cat||'',11)+cellX('C'+r,it.n||'',4)+cellX('D'+r,it.c||'',4)+cellX('E'+r,it.sp||'',4)+cellX('F'+r,it.n?(it.u||'개'):'',11)
+      +cellX('G'+r,it.n?(+it.pr||''):'',5)+cellX('H'+r,'',6,'IF(G'+r+'="","",ROUND(G'+r+'*1.1,0))')+cellX('I'+r,it.n?(it.st||'재고 있음'):'',11)+cellX('J'+r,it.desc||'',12)+'</row>';}
+  const W=[6,12,26,16,20,8,14,13,15,34];
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><tabColor rgb="FF1E5BC6"/><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:J'+L+'"/>'
+   +'<sheetViews><sheetView workbookViewId="0" tabSelected="1" showGridLines="0"><pane ySplit="'+TPL_HR+'" topLeftCell="A'+(TPL_HR+1)+'" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="C4" sqref="C4"/></sheetView></sheetViews>'
+   +'<sheetFormatPr defaultRowHeight="16.5"/><cols>'+W.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols><sheetData>'+rows+'</sheetData>'+prot
+   +'<mergeCells count="2"><mergeCell ref="A1:J1"/><mergeCell ref="A2:J2"/></mergeCells>'
+   +'<conditionalFormatting sqref="G4:G'+L+'"><cfRule type="expression" dxfId="0" priority="1"><formula>AND($C4&lt;&gt;"",$G4="")</formula></cfRule></conditionalFormatting>'
+   +'<conditionalFormatting sqref="C4:C'+L+'"><cfRule type="expression" dxfId="0" priority="2"><formula>AND($C4="",OR($D4&lt;&gt;"",$G4&lt;&gt;""))</formula></cfRule></conditionalFormatting>'
+   +'<dataValidations count="5">'+dvList('B4:B'+L,TPL_TRADES,'분류','공종을 고르세요 (선택)')+dvList('F4:F'+L,TPL_UNITS,'단위','판매 단위를 고르세요')+dvList('I4:I'+L,VSTOCK,'재고','재고 상태를 고르세요')
+   +'<dataValidation type="decimal" operator="greaterThanOrEqual" allowBlank="1" showInputMessage="1" showErrorMessage="1" errorTitle="숫자만 입력" error="단가는 숫자로만 적어 주세요 (예: 15000)" promptTitle="단가" prompt="부가세 별도 금액을 숫자로 (예: 15000)" sqref="G4:G'+L+'"><formula1>0</formula1></dataValidation>'
+   +'<dataValidation type="textLength" operator="lessThanOrEqual" allowBlank="1" showInputMessage="1" showErrorMessage="1" errorTitle="너무 깁니다" error="상세 설명은 600자까지 적을 수 있습니다" promptTitle="상세 설명" prompt="포장 단위, 색상, 시공 팁 등" sqref="J4:J'+L+'"><formula1>600</formula1></dataValidation></dataValidations>'
+   +'<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;C현장메이트 업체 단가표 · &amp;P / &amp;N</oddFooter></headerFooter></worksheet>';}
+function tplInfoSheet(d,vname){const o=(d&&d.ops)||{},sh=(d&&d.ship)||{opts:{}};const val=k=>{if(k==='name')return o.name||vname||'';if(k==='self')return sh.self==null?'':sh.self;if(k==='free')return sh.free||'';
+    if(VSHIP.includes(k))return k in (sh.opts||{})?(sh.opts[k]==null?'견적':sh.opts[k]):'';return o[k]||'';};
+  let rows='<row r="1" ht="40" customHeight="1">'+cellX('B1','현장메이트 업체 정보',1)+cellX('C1','',1)+cellX('D1','',1)+'</row>';
+  rows+='<row r="2" ht="30" customHeight="1">'+cellX('B2','흰 칸만 입력하면 됩니다 · 현장메이트 링크에서 이 파일을 불러오면 업체 정보와 배송 요금이 그대로 적용됩니다',2)+cellX('C2','',2)+cellX('D2','',2)+'</row>';
+  let r=3;const dv=[];
+  INFO_F.forEach(f=>{r++;if(f.length===1){r++;rows+='<row r="'+r+'" ht="26" customHeight="1">'+cellX('B'+r,f[0],8)+cellX('C'+r,'',8)+cellX('D'+r,'',8)+'</row>';return;}
+    const v=val(f[0]);const isFee=f[0]==='self'||f[0]==='free'||VSHIP.includes(f[0]);
+    rows+='<row r="'+r+'" ht="24" customHeight="1">'+cellX('B'+r,f[1],7)+cellX('C'+r,v,isFee&&typeof v==='number'?5:4)+cellX('D'+r,f[2],9)+'</row>';
+    if(isFee)dv.push('<dataValidation type="custom" allowBlank="1" showInputMessage="1" showErrorMessage="1" errorTitle="숫자 또는 견적" error="요금은 숫자(원)로 적거나 &quot;견적&quot;이라고 적어 주세요. 안 하면 비워 두세요" promptTitle="'+xe(f[1])+'" prompt="숫자(원) · 견적 · 비우면 안 함" sqref="C'+r+'"><formula1>OR(ISNUMBER(C'+r+'),C'+r+'="견적")</formula1></dataValidation>');});
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><tabColor rgb="FF8A8780"/><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"><selection activeCell="C5" sqref="C5"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="16.5"/>'
+   +'<cols><col min="1" max="1" width="2" customWidth="1"/><col min="2" max="2" width="26" customWidth="1"/><col min="3" max="3" width="34" customWidth="1"/><col min="4" max="4" width="40" customWidth="1"/></cols><sheetData>'+rows+'</sheetData>'+prot
+   +'<mergeCells count="2"><mergeCell ref="B1:D1"/><mergeCell ref="B2:D2"/></mergeCells><dataValidations count="'+dv.length+'">'+dv.join('')+'</dataValidations><pageMargins left="0.5" right="0.5" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="1"/></worksheet>';}
+function tplBlob(items,d,vname){const CT='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  return zipStore([['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="'+CT+'sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="'+CT+'worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="'+CT+'worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="'+CT+'styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>'],
+    ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>'],
+    ['docProps/core.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>현장메이트 업체 단가표</dc:title><dc:creator>현장메이트</dc:creator></cp:coreProperties>'],
+    ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><workbookProtection workbookPassword="'+xlHash(TPL_PW)+'" lockStructure="1"/><bookViews><workbookView activeTab="0"/></bookViews><sheets><sheet name="단가표" sheetId="1" r:id="rId1"/><sheet name="업체 정보" sheetId="2" r:id="rId2"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">\'단가표\'!$3:$3</definedName></definedNames></workbook>'],
+    ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml',TPL_STYLES],['xl/worksheets/sheet1.xml',tplPriceSheet(items)],['xl/worksheets/sheet2.xml',tplInfoSheet(d,vname)]]);}
+function vTemplate(){vDown(tplBlob([],V.data,V.d.vname),'현장메이트_업체단가표_양식.xlsx');}
+function vExport(){vshipRead();vDown(tplBlob(V.data.items.slice(0,TPL_ROWS),V.data,V.d.vname),'현장메이트_업체단가표_'+(V.d.vname||'거래처').replace(/[\\/:*?"<>|○\s]+/g,'')+'.xlsx');}
+/* 업체 정보 시트 읽기 */
+const INFO_RE=[['name',/상호|업체\s*이름/],['ceo',/대표/],['phone',/연락처|전화/],['addr',/주소|출고지/],['pay',/결제/],['cut',/출고\s*마감/],['off',/휴무/],['unload',/하차/],['self',/자체\s*배송/],['free',/무료/],['다마스',/다마스/],['라보',/라보/],['1톤',/1\s*톤/],['용차 (2.5톤 이상)',/용차/],['택배',/택배/]];
+function readInfo(sheets){const sh=sheets.find(s=>/업체\s*정보/.test(s.name));if(!sh)return null;const o={},ship={self:null,free:0,opts:{}};let hit=0;
+  sh.rows.forEach(r=>{for(let i=0;i<r.length;i++){const lab=r[i];if(!lab)continue;const f=INFO_RE.find(([,re])=>re.test(lab));if(!f||/^예:/.test(lab))continue;const v=String(r[i+1]||'').trim();if(/^예:/.test(v))break;
+      const k=f[0];const num=x=>{const n=Math.round(+String(x).replace(/[^0-9.]/g,''));return isFinite(n)?n:0;};
+      if(k==='self'){if(v){ship.self=/견적/.test(v)?null:num(v);hit++;}}else if(k==='free'){if(v){ship.free=num(v);hit++;}}
+      else if(VSHIP.includes(k)){if(v){ship.opts[k]=/견적/.test(v)?null:num(v);hit++;}}else if(v){o[k]=v.slice(0,120);hit++;}break;}});
+  return hit?{ops:o,ship}:null;}
+
+function vbulk(){const txt=document.getElementById('vb-t').value;if(!txt.trim()){const el=document.getElementById('vb-msg');el.hidden=false;el.className='msg err';el.textContent='붙여 넣은 내용이 없습니다';return;}vImport(pasteRows(txt),'붙여넣기');}
 const stok=new URLSearchParams(location.search).get('s'),vtok=new URLSearchParams(location.search).get('v');
 if(vtok)vendorFlow(vtok);else if(stok)signFlow(stok);else{load(true);
 setInterval(()=>{if(document.visibilityState==='visible')load(false);},60000);
