@@ -115,6 +115,20 @@ select,textarea,.inp,input[type=date]{min-height:48px;padding:12px!important}
 .past summary::-webkit-details-marker{display:none}.past[open] summary{margin-bottom:16px}.past-in{display:flex;flex-direction:column;gap:16px}
 .call{display:flex;flex-direction:column;align-items:stretch;gap:0}.btn.line{align-items:center;text-align:center}.call .tlink{align-self:center}
 .top .tlink{padding:0 4px;min-height:32px}
+
+/* 거래처 입력 */
+.vlist{display:flex;flex-direction:column;gap:8px}
+.vrow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:16px;align-items:center;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;cursor:pointer}
+.vrow b{font-weight:600}.vrow small{display:block;color:var(--muted);font-size:14px;margin-top:2px}.vrow small b{color:var(--ink)}.vrow i{font-style:normal;color:var(--muted);font-size:22px}
+.vth{width:64px;height:64px;border-radius:12px;background:var(--raised) center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);position:relative}
+.vth.big{width:96px;height:96px}.vth.add{border:1.5px dashed var(--line);background:none;color:var(--primary);font-weight:600;cursor:pointer}
+.vth button{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:18px}
+.vph{display:flex;gap:8px;flex-wrap:wrap}
+.v2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.v2>div>.label{display:block;margin-bottom:8px}
+.vsv{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px;align-items:center}
+.ckl{display:flex;align-items:center;gap:8px;min-height:48px;font-size:15px}.ckl input{width:20px;height:20px;accent-color:var(--primary);flex:none}
+.vcols{font-size:13px;color:var(--primary);background:var(--primary-tint);border-radius:8px;padding:8px 12px}
+.vsave{position:sticky;bottom:0;background:var(--bg);padding:12px 0 calc(8px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -325,7 +339,7 @@ function sha256(str){const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956
   return h.map(x=>x.toString(16).padStart(8,'0')).join('');}
 
 const injSig=(html,sig)=>html.split('<em class="ed-cs">(인)</em>').join('<span class="ed-own"><img class="ed-own-sig" src="'+sig+'" alt="고객 서명"></span><em class="ed-in">(인)</em>');
-async function rpc(fn,body){const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify(body)});if(!r.ok)throw new Error(String(r.status));const t=await r.text();return t?JSON.parse(t):null;}
+async function rpc(fn,body){const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify(body)});if(!r.ok){let m='';try{m=(await r.json()).message||'';}catch(e){}throw new Error(m||String(r.status));}const t=await r.text();return t?JSON.parse(t):null;}
 function docFrame(html){const w=document.createElement('div');w.className='docw';const f=document.createElement('iframe');f.title='서류 내용';f.setAttribute('sandbox','allow-same-origin allow-modals');f.srcdoc=html;w.appendChild(f);
   const fit=()=>{try{const d=f.contentDocument;if(!d||!d.body)return;const k=w.classList.contains('zoom')?1:w.clientWidth/595;f.style.width='595px';const hh=d.documentElement.scrollHeight;f.style.height=hh+'px';f.style.transform='scale('+k+')';w.style.height=Math.ceil(hh*k)+'px';}catch(e){}};
   f.onload=()=>{fit();setTimeout(fit,400);setTimeout(fit,1500);};window.addEventListener('resize',fit);w._f=f;w._fit=fit;
@@ -364,8 +378,96 @@ async function signFlow(stok){let d;try{d=await rpc('get_sign',{t:stok});}catch(
       const dd=await rpc('get_sign',{t:stok}).catch(()=>null);m((SERR[res]||'보내지 못했습니다')+(res==='mismatch'&&dd?' (남은 시도 '+dd.tries_left+'회)':''),true);}
     catch(e){m('인터넷 연결을 확인하고 다시 보내 주세요',true);}finally{b.disabled=false;b.textContent='서명 보내기';}};}
 
-const stok=new URLSearchParams(location.search).get('s');
-if(stok)signFlow(stok);else{load(true);
+/* ===== 거래처 입력 화면 (?v=링크번호) : 상품 · 단가 · 사진 · 배송 조건 ===== */
+const VSHIP=['다마스','라보','1톤','용차 (2.5톤 이상)','택배'];
+const VSTOCK=['재고 있음','주문 후 1~2일','주문 후 3일 이상','품절'];
+const VU=['개','박스','장','m','㎡','평','롤','통','포','kg','세트','식'];
+const VE={invalid:'링크가 바뀌었거나 사용이 끝났습니다. 사장님께 새 링크를 받아 주세요','too many saves':'잠시 후 다시 저장해 주세요','too large':'내용이 너무 많습니다. 상세 설명이나 상품 수를 줄여 주세요','too many items':'상품은 500개까지 저장할 수 있습니다'};
+const V={t:'',d:null,data:null,tab:'items',dirty:false,busy:false,edit:null};
+const vid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const vwon=n=>(+n||0).toLocaleString('ko-KR')+'원';
+const VIMG={};
+async function vimg(p){if(VIMG[p])return VIMG[p];const r=await fetch(SB_URL+'/storage/v1/object/authenticated/vendor/'+p.split('/').map(encodeURIComponent).join('/'),{headers:H});if(!r.ok)throw new Error(r.status);VIMG[p]=URL.createObjectURL(await r.blob());return VIMG[p];}
+function vpaint(){document.querySelectorAll('[data-vp]:not([data-ld])').forEach(el=>{el.dataset.ld='1';vimg(el.dataset.vp).then(u=>{el.style.backgroundImage='url("'+u+'")';}).catch(()=>{el.classList.add('fail');});});}
+function vnorm(x){x=x&&typeof x==='object'?x:{};x.items=Array.isArray(x.items)?x.items:[];x.ship=x.ship||{self:null,free:0,opts:{}};x.ship.opts=x.ship.opts||{};x.ops=x.ops||{};return x;}
+async function vendorFlow(t){V.t=t;let d;try{d=await rpc('get_vendor',{t});}catch(e){empty('인터넷 연결을 확인해 주세요','연결되면 다시 열어 주세요');return;}
+  if(!d){empty('열 수 없는 링크입니다',VE.invalid);return;}V.d=d;V.data=vnorm(JSON.parse(JSON.stringify(d.data||{})));document.title=(d.vname||'거래처')+' 상품 등록 · 현장메이트';vrender();
+  window.addEventListener('beforeunload',e=>{if(V.dirty){e.preventDefault();e.returnValue='';}});}
+function vrender(){const d=V.d,x=V.data;document.getElementById('tail').innerHTML='';document.getElementById('rep').innerHTML='';
+  let h='<header><div class="boss">'+esc(d.co||'인테리어 업체')+' 사장님이 보낸 거래처 링크</div><h1>'+esc(d.vname||'거래처')+'</h1><div class="sub">상품 · 단가 · 사진 · 배송 조건을 넣어 주시면 사장님이 발주할 때 그대로 보고 주문합니다</div></header>';
+  h+='<div class="seg" role="tablist" aria-label="입력 종류">'+[['items','상품 '+x.items.length],['ship','배송 · 운영'],['bulk','엑셀로 한 번에']].map(([k,l])=>'<button type="button" role="tab" data-vt="'+k+'" aria-pressed="'+(V.tab===k)+'">'+l+'</button>').join('')+'</div>';
+  if(V.tab==='items'){
+    h+='<button class="btn go full" type="button" id="v-add">+ 상품 추가</button>';
+    if(!x.items.length)h+='<section class="card"><div class="label">아직 등록한 상품이 없습니다. "상품 추가"를 누르거나, 엑셀 단가표가 있으면 "엑셀로 한 번에" 탭에서 붙여 넣으세요.</div></section>';
+    else h+='<input class="inp" id="v-q" type="search" placeholder="상품 찾기 (품명 · 품번)" aria-label="상품 찾기"><ul class="vlist" id="v-list">'+x.items.map((it,i)=>'<li data-vh="'+esc((it.n+' '+(it.c||'')).toLowerCase())+'"><button type="button" class="vrow" data-ve="'+i+'"><span class="vth"'+(it.ph&&it.ph[0]?' data-vp="'+esc(it.ph[0])+'"':'')+'>'+(it.ph&&it.ph[0]?'':'사진')+'</span><span><b>'+esc(it.n)+'</b><small>'+(it.c?'<span class="mono">'+esc(it.c)+'</span> · ':'')+esc(it.sp||'')+'</small><small><b class="mono">'+vwon(it.pr)+'</b> / '+esc(it.u||'개')+' · '+esc(it.st||VSTOCK[0])+'</small></span><i aria-hidden="true">›</i></button></li>').join('')+'</ul>';}
+  if(V.tab==='ship'){const s=x.ship,o=x.ops;
+    h+='<section class="card"><div class="pname" style="font-size:18px">배송 요금</div><div class="label">요금을 비우면 사장님 화면에 "견적 후 안내"로 나옵니다</div>'
+      +'<div class="v2"><div><label class="label" for="vs-self">자체배송 배송비 (원)</label><input class="inp mono" id="vs-self" type="number" inputmode="numeric" value="'+(s.self==null?'':s.self)+'" placeholder="예: 30000"></div><div><label class="label" for="vs-free">이 금액 이상 무료 (원)</label><input class="inp mono" id="vs-free" type="number" inputmode="numeric" value="'+(s.free||'')+'" placeholder="예: 300000"></div></div>'
+      +VSHIP.map((k,i)=>'<div class="vsv"><label class="ckl" for="vs-o'+i+'"><input type="checkbox" id="vs-o'+i+'"'+(k in s.opts?' checked':'')+'> '+esc(k)+'</label><input class="inp mono" id="vs-f'+i+'" type="number" inputmode="numeric" placeholder="비우면 견적" value="'+(s.opts[k]!=null?s.opts[k]:'')+'" aria-label="'+esc(k)+' 요금"></div>').join('')+'</section>';
+    h+='<section class="card"><div class="pname" style="font-size:18px">운영 조건</div>'
+      +'<div class="v2"><div><label class="label" for="vo-cut">당일 출고 마감</label><input class="inp" id="vo-cut" value="'+esc(o.cut||'')+'" placeholder="예: 오후 2시"></div><div><label class="label" for="vo-off">휴무</label><input class="inp" id="vo-off" value="'+esc(o.off||'')+'" placeholder="예: 일요일 · 공휴일"></div></div>'
+      +'<div><label class="label" for="vo-un">하차 조건</label><input class="inp" id="vo-un" value="'+esc(o.unload||'')+'" placeholder="예: 엘리베이터 하차만 · 계단은 층당 5,000원"></div>'
+      +'<div><label class="label" for="vo-pay">결제 안내</label><input class="inp" id="vo-pay" value="'+esc(o.pay||'')+'" placeholder="예: 월말 정산 · 첫 거래는 선입금"></div>'
+      +'<div><label class="label" for="vo-ph">주문 받는 연락처</label><input class="inp" id="vo-ph" type="tel" value="'+esc(o.phone||'')+'" placeholder="010-0000-0000"></div></section>';}
+  if(V.tab==='bulk'){h+='<section class="card"><div class="pname" style="font-size:18px">엑셀 단가표 붙여넣기</div><div class="label">엑셀에서 아래 순서의 칸을 선택해 복사한 뒤 붙여 넣으세요. 첫 줄이 제목이면 자동으로 건너뜁니다.</div>'
+      +'<div class="vcols mono">품명 · 품번 · 규격 · 단위 · 단가 · 재고</div><textarea id="vb-t" style="min-height:160px" placeholder="벽 타일&#9;KT-3060W&#9;300×600 무광&#9;박스&#9;15000&#9;재고 있음"></textarea>'
+      +'<label class="ckl" for="vb-r"><input type="checkbox" id="vb-r"> 기존 상품을 모두 지우고 바꾸기 (체크 안 하면 같은 품번·품명은 단가만 고치고 나머지는 추가)</label>'
+      +'<button class="btn full" type="button" id="vb-go">읽어서 목록에 넣기</button><div id="vb-msg" hidden></div></section>';}
+  h+='<div class="vsave"><div class="label" id="v-st">'+(V.dirty?'저장하지 않은 변경이 있습니다':d.updated_at?'마지막 저장 '+new Date(d.updated_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'아직 저장하지 않았습니다')+'</div><button class="btn go full" type="button" id="v-save"'+(V.dirty?'':' disabled')+'>사장님께 저장해서 보내기</button><div id="v-msg" hidden></div></div>';
+  app.innerHTML=h;vpaint();vbind();}
+function vmsg(t,err){const el=document.getElementById('v-msg');if(!el)return;el.hidden=!t;el.className='msg'+(err?' err':'');el.textContent=t||'';}
+function vdirty(){V.dirty=true;const b=document.getElementById('v-save');if(b)b.disabled=false;const s=document.getElementById('v-st');if(s)s.textContent='저장하지 않은 변경이 있습니다';}
+function vshipRead(){if(V.tab!=='ship')return;const num=id=>{const v=document.getElementById(id).value.trim();return v===''?null:Math.max(0,Math.round(+v||0));};
+  const opts={};VSHIP.forEach((k,i)=>{if(document.getElementById('vs-o'+i).checked)opts[k]=num('vs-f'+i);});
+  V.data.ship={self:num('vs-self'),free:num('vs-free')||0,opts};
+  V.data.ops={cut:document.getElementById('vo-cut').value.trim(),off:document.getElementById('vo-off').value.trim(),unload:document.getElementById('vo-un').value.trim(),pay:document.getElementById('vo-pay').value.trim(),phone:document.getElementById('vo-ph').value.trim()};}
+function vbind(){document.querySelectorAll('[data-vt]').forEach(b=>b.onclick=()=>{vshipRead();V.tab=b.dataset.vt;vrender();window.scrollTo(0,0);});
+  const add=document.getElementById('v-add');if(add)add.onclick=()=>vitem(null);
+  document.querySelectorAll('[data-ve]').forEach(b=>b.onclick=()=>vitem(+b.dataset.ve));
+  const q=document.getElementById('v-q');if(q)q.oninput=()=>{const v=q.value.trim().toLowerCase();document.querySelectorAll('#v-list li').forEach(li=>li.hidden=!!v&&!li.dataset.vh.includes(v));};
+  if(V.tab==='ship')app.querySelectorAll('input').forEach(i=>i.addEventListener('input',vdirty));
+  const bg=document.getElementById('vb-go');if(bg)bg.onclick=vbulk;
+  document.getElementById('v-save').onclick=vsave;}
+async function vsave(){if(V.busy)return;vshipRead();V.busy=true;const b=document.getElementById('v-save');b.disabled=true;b.textContent='저장하는 중';
+  try{const ts=await rpc('save_vendor',{t:V.t,d:V.data});V.d.updated_at=ts;V.d.data=JSON.parse(JSON.stringify(V.data));V.dirty=false;vrender();vmsg('저장했습니다 · 사장님 앱에 자동으로 반영됩니다');}
+  catch(e){let m='';try{m=String(e.message||'');}catch(x){}vmsg('저장하지 못했습니다 · '+(Object.keys(VE).find(k=>m.includes(k))?VE[Object.keys(VE).find(k=>m.includes(k))]:'인터넷 연결을 확인하고 다시 눌러 주세요'),true);b.disabled=false;b.textContent='사장님께 저장해서 보내기';}
+  finally{V.busy=false;}}
+async function vrpcErr(r){let m='';try{m=(await r.json()).message||'';}catch(e){}return m||String(r.status);}
+function vitem(i){vshipRead();const isNew=i==null;const it=isNew?{id:vid(),n:'',c:'',sp:'',u:'개',pr:'',st:VSTOCK[0],desc:'',ph:[]}:JSON.parse(JSON.stringify(V.data.items[i]));
+  const draw=()=>{let h='<header><div class="boss">'+esc(V.d.vname||'')+'</div><h1>'+(isNew?'상품 추가':'상품 수정')+'</h1></header><section class="card">';
+    h+='<div><div class="label">사진 (3장까지 · 첫 사진이 목록에 나옵니다)</div><div class="vph">'+it.ph.map((p,k)=>'<div class="vth big" data-vp="'+esc(p)+'"><button type="button" data-vx="'+k+'" aria-label="사진 빼기">×</button></div>').join('')+(it.ph.length<3?'<label class="vth big add" for="vi-f">+ 사진</label>':'')+'</div><input class="vh" type="file" id="vi-f" accept="image/*" multiple></div>';
+    h+='<div><label class="label" for="vi-n">품명 *</label><input class="inp" id="vi-n" value="'+esc(it.n)+'" placeholder="예: 욕실 벽 타일"></div>';
+    h+='<div class="v2"><div><label class="label" for="vi-c">품번 · 모델명</label><input class="inp mono" id="vi-c" value="'+esc(it.c||'')+'" placeholder="예: KT-3060W"></div><div><label class="label" for="vi-sp">규격</label><input class="inp" id="vi-sp" value="'+esc(it.sp||'')+'" placeholder="예: 300×600 무광"></div></div>';
+    h+='<div class="v2"><div><label class="label" for="vi-pr">단가 (원) *</label><input class="inp mono" id="vi-pr" type="number" inputmode="numeric" value="'+esc(it.pr)+'" placeholder="예: 15000"></div><div><label class="label" for="vi-u">단위</label><select id="vi-u">'+VU.concat(VU.includes(it.u)?[]:[it.u]).map(u=>'<option'+(u===it.u?' selected':'')+'>'+esc(u)+'</option>').join('')+'</select></div></div>';
+    h+='<div><label class="label" for="vi-st">재고</label><select id="vi-st">'+VSTOCK.map(x=>'<option'+(x===it.st?' selected':'')+'>'+x+'</option>').join('')+'</select></div>';
+    h+='<div><label class="label" for="vi-d">상세 설명</label><textarea id="vi-d" maxlength="600" placeholder="예: 한 박스 8장(1.44㎡) · 색상 3가지 · 줄눈은 화이트 추천">'+esc(it.desc||'')+'</textarea></div>';
+    h+='<div id="vi-msg" hidden></div><button class="btn go full" type="button" id="vi-ok">'+(isNew?'목록에 넣기':'수정 완료')+'</button>'+(isNew?'':'<button class="btn full" type="button" id="vi-del" style="color:var(--warn)">이 상품 지우기</button>')+'<button class="tlink" type="button" id="vi-x" style="align-self:center">돌아가기</button></section>';
+    app.innerHTML=h;window.scrollTo(0,0);vpaint();
+    const keep=()=>{it.n=document.getElementById('vi-n').value.trim();it.c=document.getElementById('vi-c').value.trim();it.sp=document.getElementById('vi-sp').value.trim();it.pr=document.getElementById('vi-pr').value;it.u=document.getElementById('vi-u').value;it.st=document.getElementById('vi-st').value;it.desc=document.getElementById('vi-d').value.trim();};
+    const m=(t,e)=>{const el=document.getElementById('vi-msg');el.hidden=!t;el.className='msg'+(e?' err':'');el.textContent=t||'';};
+    document.querySelectorAll('[data-vx]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();keep();const p=it.ph.splice(+b.dataset.vx,1)[0];fetch(SB_URL+'/storage/v1/object/vendor/'+p.split('/').map(encodeURIComponent).join('/'),{method:'DELETE',headers:H}).catch(()=>{});draw();});
+    document.getElementById('vi-f').onchange=async e=>{keep();const fs=[...e.target.files].slice(0,3-it.ph.length);e.target.value='';
+      for(let k=0;k<fs.length;k++){m('사진 올리는 중 '+(k+1)+'/'+fs.length);try{const blob=await shrink(fs[k]);const name=V.t+'/'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+'.jpg';
+        const r=await fetch(SB_URL+'/storage/v1/object/vendor/'+name,{method:'POST',headers:Object.assign({'Content-Type':'image/jpeg','x-upsert':'false'},H),body:blob});if(!r.ok)throw new Error(r.status);it.ph.push(name);}
+        catch(err){m('사진을 올리지 못했습니다 · 인터넷 연결을 확인해 주세요',true);draw();return;}}
+      draw();vdirty();};
+    document.getElementById('vi-x').onclick=()=>vrender();
+    document.getElementById('vi-ok').onclick=()=>{keep();if(!it.n){m('품명을 넣어 주세요',true);return;}const pr=Math.round(+it.pr||0);if(!pr){m('단가를 넣어 주세요',true);return;}it.pr=pr;
+      if(isNew)V.data.items.unshift(it);else V.data.items[i]=it;vdirty();vrender();vmsg('목록에 반영했습니다 · 아래 "저장해서 보내기"를 눌러야 사장님께 전달됩니다');};
+    const del=document.getElementById('vi-del');if(del)del.onclick=()=>{if(!confirm(it.n+' 상품을 지울까요?'))return;V.data.items.splice(i,1);it.ph.forEach(p=>fetch(SB_URL+'/storage/v1/object/vendor/'+p.split('/').map(encodeURIComponent).join('/'),{method:'DELETE',headers:H}).catch(()=>{}));vdirty();vrender();};};
+  draw();}
+function vbulk(){const txt=document.getElementById('vb-t').value;const msg=(t,e)=>{const el=document.getElementById('vb-msg');el.hidden=!t;el.className='msg'+(e?' err':'');el.textContent=t;};
+  const rows=txt.split(/\r?\n/).map(l=>l.includes('\t')?l.split('\t'):l.split(',')).map(c=>c.map(x=>x.trim().replace(/^"|"$/g,''))).filter(c=>c.some(Boolean));
+  if(!rows.length){msg('붙여 넣은 내용이 없습니다',true);return;}
+  if(/품명|상품|이름/.test(rows[0][0]||''))rows.shift();
+  const add=[];let bad=0;rows.forEach(c=>{const n=c[0],pr=Math.round(+String(c[4]||'').replace(/[^0-9.]/g,'')||0);if(!n||!pr){bad++;return;}
+    add.push({id:vid(),n,c:c[1]||'',sp:c[2]||'',u:c[3]||'개',pr,st:VSTOCK.includes(c[5])?c[5]:VSTOCK[0],desc:'',ph:[]});});
+  if(!add.length){msg('읽을 수 있는 줄이 없습니다. 품명과 단가(5번째 칸)가 있는지 확인해 주세요',true);return;}
+  if(document.getElementById('vb-r').checked)V.data.items=add;
+  else add.forEach(a=>{const k=V.data.items.findIndex(x=>(a.c&&x.c===a.c)||(!a.c&&x.n===a.n&&x.sp===a.sp));if(k>=0)Object.assign(V.data.items[k],{pr:a.pr,u:a.u,st:a.st,sp:a.sp||V.data.items[k].sp});else V.data.items.push(a);});
+  vdirty();V.tab='items';vrender();vmsg(add.length+'개를 읽었습니다'+(bad?' · 품명이나 단가가 없는 '+bad+'줄은 건너뜀':'')+' · 확인 후 "저장해서 보내기"를 눌러 주세요');}
+const stok=new URLSearchParams(location.search).get('s'),vtok=new URLSearchParams(location.search).get('v');
+if(vtok)vendorFlow(vtok);else if(stok)signFlow(stok);else{load(true);
 setInterval(()=>{if(document.visibilityState==='visible')load(false);},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load(false);});}
 })();
