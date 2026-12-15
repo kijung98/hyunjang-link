@@ -91,10 +91,34 @@ textarea{min-height:84px;resize:vertical}
 .sg-ck small{display:block;color:var(--primary);font-size:13px;margin-top:2px}
 .inp{font:inherit;font-size:16px;width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface);color:var(--ink)}
 .pad{width:100%;height:170px;border:1.5px dashed var(--line);border-radius:12px;background:#fff;touch-action:none;display:block}
+/* ===== 여백 규칙: 같은 묶음 8 · 카드 안 16 · 묶음 사이 24 · 누르는 곳 48 이상 ===== */
+.wrap{gap:16px}#app,#rep{gap:16px!important}
+.card{gap:16px;padding:16px}
+.card>div>.label:first-child,.card>div>label.label{display:block;margin-bottom:8px}
+header .sub{margin-top:4px}
+.arr li{padding:12px 0}.arr li.today{margin:0 -12px;padding:12px}
+.notes li{padding:4px 0 4px 16px}.checks li,.ck li{padding:4px 0}
+.seg button{min-height:48px;padding:8px 4px}
+select,textarea,.inp,input[type=date]{min-height:48px;padding:12px!important}
+.pick{min-height:56px}
+.thumbs,.gal{gap:8px}.thumbs button{width:32px;height:32px;top:4px;right:4px}
+.hist li{padding:12px 0}
+.btn{min-height:56px;padding:12px 16px}
+.tlink{font:inherit;font-size:15px;font-weight:500;color:var(--muted);background:none;border:0;padding:12px 4px;min-height:48px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.hero{border-color:color-mix(in srgb,var(--primary) 30%,var(--line))}
+.h-row{display:flex;align-items:center;gap:16px}.h-row b{display:block;font-size:18px;font-weight:600}.h-row small{display:block;color:var(--muted);font-size:14px;margin-top:4px}
+.h-sub{display:flex;gap:16px;justify-content:center;margin:-8px 0 -8px}
+.more{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:64px;padding:12px 16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.more b{display:block;font-weight:600}.more small{display:block;color:var(--muted);font-size:14px;margin-top:4px}.more i{font-style:normal;font-size:22px;color:var(--muted)}
+[hidden]{display:none!important}
+.past summary{list-style:none;cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:15px;font-weight:500;border:1px dashed var(--line);border-radius:16px}
+.past summary::-webkit-details-marker{display:none}.past[open] summary{margin-bottom:16px}.past-in{display:flex;flex-direction:column;gap:16px}
+.call{display:flex;flex-direction:column;align-items:stretch;gap:0}.btn.line{align-items:center;text-align:center}.call .tlink{align-self:center}
+.top .tlink{padding:0 4px;min-height:32px}
 </style>
 </head>
 <body>
-<div class="wrap"><div id="app" style="display:flex;flex-direction:column;gap:12px"><div class="empty"><b>불러오는 중</b>잠시만 기다려 주세요</div></div><div id="rep" style="display:flex;flex-direction:column;gap:12px"></div></div>
+<div class="wrap"><div id="app" style="display:flex;flex-direction:column;gap:12px"><div class="empty"><b>불러오는 중</b>잠시만 기다려 주세요</div></div><div id="rep" style="display:flex;flex-direction:column;gap:12px"></div><div id="tail" style="display:flex;flex-direction:column;gap:16px"></div></div>
 <script>
 (function(){
 const SB_URL='https://einbrbwatxeryapwaoqn.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVpbmJyYndhdHhlcnlhcHdhb3FuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxNTcyNDEsImV4cCI6MjExMjczMzI0MX0.3DCboodMY57KXKatiODs9c21HXJn5eXQql5lkPL5-jY';
@@ -109,19 +133,19 @@ const fmt=s=>{const d=new Date(s+'T00:00:00Z');return (d.getUTCMonth()+1)+'.'+pa
 const tel=p=>String(p||'').replace(/[^0-9+]/g,'');
 let lastKey='';
 function empty(t,m){app.innerHTML='<div class="empty"><b>'+esc(t)+'</b>'+esc(m)+'</div>';}
-function phaseHtml(p){const ds=p.days||[];const done=ds.filter(x=>x.d<today).length,tot=ds.length;
+function phaseHtml(p,pi){const ds=p.days||[];const done=ds.filter(x=>x.d<today).length,tot=ds.length;
   const st=!tot?'':ds[0].d>today?'시작 전':ds[tot-1].d<today?'완료':'진행 중';
   const cls=st==='진행 중'?'now':st==='완료'?'done':'';
   const idx=ds.findIndex(x=>x.d===today);
   let sub=p.start===p.end?fmt(p.start):fmt(p.start)+' – '+fmt(p.end);
   if(st==='시작 전'){const n=Math.round((new Date(ds[0].d)-new Date(today))/864e5);sub+=' · '+(n===1?'내일 시작':n+'일 뒤 시작');}
   else if(idx>=0)sub+=' · '+tot+'일 중 '+(idx+1)+'일차';
-  let h='<section class="card"><div class="top"><div><div class="label">공정</div><div class="pname">'+esc(p.name)+'</div></div>'+(st?'<span class="chip '+cls+'">'+st+'</span>':'')+'</div>';
+  let h='<section class="card" id="ph-'+pi+'"><div class="top"><div><div class="label">공정</div><div class="pname">'+esc(p.name)+'</div></div>'+(st?'<span class="chip '+cls+'">'+st+'</span>':'')+'</div>';
   h+='<div class="mono">'+sub+'</div>';
   if(tot)h+='<div class="tape" aria-hidden="true"><i style="width:'+Math.round(done/tot*100)+'%"></i></div>';
   h+='<div class="label">출근 시간표 · '+esc(p.shift||'')+'</div><ul class="arr">'+ds.map(x=>'<li class="'+(x.d===today?'today':x.d<today?'past':'')+'"><span class="mono">'+fmt(x.d)+'</span><b class="mono">'+esc(x.t)+'</b><span class="n">'+(x.x?'<span class="xb">중간 투입</span>':'')+(x.d===today?'오늘 ':'')+esc(x.n)+'</span></li>').join('')+'</ul></section>';
   const o=p.order;
-  if(o){h+='<section class="card"><div class="top"><div class="pname" style="font-size:18px">작업 지시서</div>'+(o.updated?'<span class="label">'+esc(o.updated)+' 수정</span>':'')+'</div>';
+  if(o){h+='<section class="card" id="od-'+pi+'"><div class="top"><div class="pname" style="font-size:18px">작업 지시서</div>'+(o.updated?'<span class="label">'+esc(o.updated)+' 수정</span>':'')+'</div>';
     const notes=String(o.notes||'').split('\n').map(s=>s.trim()).filter(Boolean);
     if(notes.length)h+='<div><div class="label">지시사항</div><ul class="notes">'+notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul></div>';
     if(o.mats&&o.mats.length)h+='<div><div class="label" style="margin-bottom:4px">자재 '+o.mats.length+'종</div><table><thead><tr><th>품명 · 규격</th><th class="q">수량</th></tr></thead><tbody>'+o.mats.map(m=>'<tr><td>'+esc(m.n)+(m.sp?'<small>'+esc(m.sp)+'</small>':'')+'</td><td class="q mono">'+esc(Number(m.q).toLocaleString('ko-KR'))+esc(m.u)+'</td></tr>').join('')+'</tbody></table></div>';
@@ -130,20 +154,37 @@ function phaseHtml(p){const ds=p.days||[];const done=ds.filter(x=>x.d<today).len
     if(!notes.length&&!(o.mats||[]).length&&!(o.checks||[]).length)h+='<div class="label">아직 적힌 내용이 없습니다</div>';
     h+='</section>';}
   return h;}
+/* 오늘 할 일 하나만 크게 (힉의 법칙: 첫 화면 선택지 줄이기) */
+function heroInfo(d){const ps=d.phases||[];let t=null,n=null;
+  ps.forEach((p,i)=>(p.days||[]).forEach(x=>{if(x.d===today&&!t)t={p,i,x};if(x.d>today&&(!n||x.d<n.x.d))n={p,i,x};}));return {t,n};}
+function heroHtml(d){const {t,n}=heroInfo(d);let h='<section class="card hero">';
+  if(t){const ds=t.p.days,k=ds.findIndex(x=>x.d===today);
+    h+='<div class="label">오늘 출근</div><div class="h-row"><span class="big">'+esc(t.x.t)+'</span><span><b>'+esc(t.p.name)+'</b><small>'+ds.length+'일 중 '+(k+1)+'일차'+(t.x.n?' · '+esc(t.x.n):'')+'</small></span></div>'
+      +'<button class="btn go full" type="button" data-hero="done">작업 끝나면 완료 보고</button><div class="h-sub"><button class="tlink" type="button" data-hero="photo">사진만 보내기</button><button class="tlink" type="button" data-hero="memo">자재·요청 메모</button></div>';}
+  else if(n){const dd=Math.round((new Date(n.x.d)-new Date(today))/864e5);
+    h+='<div class="label">다음 출근</div><div class="h-row"><span class="big">'+esc(n.x.t)+'</span><span><b>'+fmt(n.x.d)+(dd===1?' · 내일':' · '+dd+'일 뒤')+'</b><small>'+esc(n.p.name)+(n.x.n?' · '+esc(n.x.n):'')+'</small></span></div>'
+      +'<button class="btn go full" type="button" data-hero="order" data-pi="'+n.i+'">작업 지시서 확인</button><div class="h-sub"><button class="tlink" type="button" data-hero="change">날짜·시간이 안 맞아요</button></div>';}
+  else h+='<div class="label">작업 상태</div><div class="h-row"><span><b>배정된 작업이 모두 끝났습니다</b><small>수고하셨습니다 · 남은 사진이 있으면 보내 주세요</small></span></div><div class="h-sub"><button class="tlink" type="button" data-hero="photo">사진 보내기</button></div>';
+  return h+'</section>';}
 function render(d,upd){const s=d.site||{};document.title=(s.name||'작업 링크')+' · 현장메이트';
   let h='<header>'+(d.logo?'<img class="hlogo" src="'+d.logo+'" alt="'+esc(d.co)+'">':'')+'<div class="boss">'+esc(d.co)+(d.boss?' '+esc(d.boss)+' 사장님':'')+'이 보낸 작업 링크</div><h1>'+esc(s.name)+'</h1><div class="sub">'+esc(d.worker)+' 기사님'+(s.type?' · '+esc(s.type):'')+'</div></header>';
   if(upd)h+='<div class="upd">사장님이 일정이나 지시서를 바꿨습니다. 아래 내용을 다시 확인해 주세요.</div>';
-  h+=(d.phases||[]).length?d.phases.map(phaseHtml).join(''):'<section class="card"><div class="label">지금 이 현장에 배정된 공정이 없습니다. 사장님께 확인해 주세요.</div></section>';
+  const ps=d.phases||[];
+  if(ps.length){h+=heroHtml(d);
+    const done=[],live=[];ps.forEach((p,i)=>{const ds=p.days||[];(ds.length&&ds[ds.length-1].d<today?done:live).push([p,i]);});
+    h+=live.map(([p,i])=>phaseHtml(p,i)).join('');
+    if(done.length)h+='<details class="past"><summary>끝난 공정 '+done.length+'개 보기</summary><div class="past-in">'+done.map(([p,i])=>phaseHtml(p,i)).join('')+'</div></details>';}
+  else h+='<section class="card"><div class="label">지금 이 현장에 배정된 공정이 없습니다. 사장님께 확인해 주세요.</div></section>';
   if(s.addr||s.memo){h+='<section class="card"><div class="pname" style="font-size:18px">현장 정보</div><dl class="info">';
     if(s.addr)h+='<dt>주소</dt><dd>'+esc(s.addr)+'<br><a href="https://map.naver.com/p/search/'+encodeURIComponent(s.addr)+'" target="_blank" rel="noopener">네이버 지도에서 보기</a></dd>';
     if(s.memo)h+='<dt>메모</dt><dd>'+esc(s.memo)+'</dd>';h+='</dl></section>';}
   const ph=tel(d.phone);const body=encodeURIComponent('['+(s.name||'')+'] '+(d.worker||'')+' 기사입니다. ');
-  if(ph)h+='<div class="acts"><a class="btn" href="tel:'+ph+'">사장님께 전화<small>'+esc(d.phone)+'</small></a><a class="btn" href="sms:'+ph+'?&body='+body+'">문자 보내기<small>급한 일은 전화·문자로</small></a></div>';
-  h+='<div class="foot">'+(d.at?'사장님 마지막 수정 '+esc(d.at)+' · ':'')+'이 화면은 열 때마다 최신 내용으로 바뀝니다</div>';
-  app.innerHTML=h;}
+  let tl='';if(ph)tl+='<div class="call"><a class="btn line" href="tel:'+ph+'">사장님께 전화<small class="mono">'+esc(d.phone)+'</small></a><a class="tlink" href="sms:'+ph+'?&body='+body+'">문자로 보내기</a></div>';
+  tl+='<div class="foot">'+(d.at?'사장님 마지막 수정 '+esc(d.at)+' · ':'')+'이 화면은 열 때마다 최신 내용으로 바뀝니다</div>';
+  app.innerHTML=h;document.getElementById('tail').innerHTML=tl;}
 const IMG={};
 async function img(p){if(IMG[p])return IMG[p];const r=await fetch(SB_URL+'/storage/v1/object/authenticated/reports/'+p.split('/').map(encodeURIComponent).join('/'),{headers:H});if(!r.ok)throw new Error(r.status);IMG[p]=URL.createObjectURL(await r.blob());return IMG[p];}
-function renderCust(d){const s=d.site||{};document.title=(s.name||'공사 진행')+' · 현장메이트';
+function renderCust(d){document.getElementById('tail').innerHTML='';const s=d.site||{};document.title=(s.name||'공사 진행')+' · 현장메이트';
   let h='<header>'+(d.logo?'<img class="hlogo" src="'+d.logo+'" alt="'+esc(d.co)+'">':'')+'<div class="boss">'+esc(d.co)+'에서 보내 드리는 공사 진행 상황</div><h1>'+esc(s.name)+'</h1>'+(d.end?'<div class="sub">완공 예정 '+fmt(d.end)+'</div>':'')+'</header>';
   const t=d.today;
   if(t){const ds=d.end?Math.round((new Date(d.end)-new Date(today))/864e5):null;
@@ -179,9 +220,9 @@ function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(f
 const hist=()=>{try{return JSON.parse(localStorage.getItem('hm-wh-'+tok)||'[]');}catch(e){return [];}};
 function repInit(d){R.d=d;const box=document.getElementById('rep');const ps=d.phases||[];
   if(!ps.length){box.innerHTML='';R.built=false;return;}
-  if(R.built){cgDays();loadChanges();const sel=document.getElementById('rp-ph');if(sel&&document.activeElement!==sel){const v=sel.value;sel.innerHTML=ps.map(p=>'<option>'+esc(p.name)+'</option>').join('');if(ps.some(p=>p.name===v))sel.value=v;}drawChecks();return;}
+  if(R.built){heroBind();cgDays();loadChanges();const sel=document.getElementById('rp-ph');if(sel&&document.activeElement!==sel){const v=sel.value;sel.innerHTML=ps.map(p=>'<option>'+esc(p.name)+'</option>').join('');if(ps.some(p=>p.name===v))sel.value=v;}drawChecks();return;}
   R.built=true;const cp=curPhase(d);
-  box.innerHTML='<section class="card"><div class="pname" style="font-size:18px">사장님께 보고</div>'
+  box.innerHTML='<section class="card" id="rp-card" hidden><div class="top"><div class="pname" style="font-size:18px">사장님께 보고</div><button class="tlink" type="button" id="rp-close">닫기</button></div>'
    +'<div class="seg" role="group" aria-label="보고 종류">'+Object.keys(KL).map(k=>'<button type="button" data-k="'+k+'" aria-pressed="'+(k===R.k)+'">'+KL[k]+'</button>').join('')+'</div>'
    +'<div'+(ps.length>1?'':' hidden')+'><label class="label" for="rp-ph">공정</label><select id="rp-ph">'+ps.map(p=>'<option'+(p===cp?' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select></div>'
    +'<div id="rp-ck"></div>'
@@ -189,7 +230,9 @@ function repInit(d){R.d=d;const box=document.getElementById('rep');const ps=d.ph
    +'<div class="thumbs" id="rp-th"></div>'
    +'<div><label class="label" for="rp-memo">설명</label><textarea id="rp-memo" maxlength="1000" placeholder="예: 욕실 벽 타일 1차 완료"></textarea></div>'
    +'<button class="btn go full" type="button" id="rp-send">사장님께 보내기</button><div id="rp-msg" hidden></div></section>'
-   +'<section class="card" id="cg"><div class="pname" style="font-size:18px">일정 변경 요청</div><div class="label">출근 시간이나 날짜가 안 맞으면 사장님께 요청하세요. 승인되면 이 화면이 바로 바뀝니다.</div>'
+   +'<button class="more" type="button" id="rp-open"><span><b>사장님께 보고</b><small>사진 · 작업 완료 · 메모</small></span><i aria-hidden="true">›</i></button>'
+   +'<button class="more" type="button" id="cg-open" aria-expanded="false"><span><b>일정 변경 요청</b><small id="cg-sum">출근 시간이나 날짜가 안 맞을 때</small></span><i aria-hidden="true">›</i></button>'
+   +'<section class="card" id="cg" hidden><div class="top"><div class="pname" style="font-size:18px">일정 변경 요청</div><button class="tlink" type="button" id="cg-close">닫기</button></div><div class="label">승인되면 위 출근 시간표가 바로 바뀝니다.</div>'
    +'<div'+(ps.length>1?'':' hidden')+'><label class="label" for="cg-ph">공정</label><select id="cg-ph">'+ps.map(p=>'<option'+(p===cp?' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select></div>'
    +'<div><label class="label" for="cg-d">바꿀 날</label><select id="cg-d"></select></div>'
    +'<div class="seg" role="group" aria-label="요청 종류"><button type="button" data-ck="time" aria-pressed="true">시간 바꾸기</button><button type="button" data-ck="date" aria-pressed="false">날짜 바꾸기</button><button type="button" data-ck="off" aria-pressed="false">이 날 못 가요</button></div>'
@@ -202,7 +245,16 @@ function repInit(d){R.d=d;const box=document.getElementById('rep');const ps=d.ph
   document.getElementById('rp-ph').onchange=drawChecks;
   document.getElementById('rp-file').onchange=e=>{const fs=[...e.target.files];e.target.value='';const room=10-R.files.length;if(fs.length>room)msg('사진은 한 번에 10장까지 보낼 수 있습니다',true);
     fs.slice(0,Math.max(0,room)).forEach(f=>R.files.push({f,u:URL.createObjectURL(f)}));drawThumbs();};
-  document.getElementById('rp-send').onclick=send;drawKind();drawHist();cgInit();}
+  document.getElementById('rp-send').onclick=send;drawKind();drawHist();cgInit();
+  document.getElementById('rp-open').onclick=()=>openRep(R.k);document.getElementById('rp-close').onclick=()=>{document.getElementById('rp-card').hidden=true;document.getElementById('rp-open').hidden=false;};
+  document.getElementById('cg-open').onclick=()=>openCg(true);document.getElementById('cg-close').onclick=()=>openCg(false);heroBind();}
+function openRep(k){R.k=k;document.querySelectorAll('[data-k]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.k===k)));drawKind();
+  const c=document.getElementById('rp-card');c.hidden=false;document.getElementById('rp-open').hidden=true;c.scrollIntoView({behavior:'smooth',block:'start'});}
+function openCg(on){document.getElementById('cg').hidden=!on;document.getElementById('cg-open').hidden=on;if(on)document.getElementById('cg').scrollIntoView({behavior:'smooth',block:'start'});}
+function heroBind(){document.querySelectorAll('[data-hero]').forEach(b=>b.onclick=()=>{const k=b.dataset.hero;
+  if(k==='order'){const el=document.getElementById('od-'+b.dataset.pi)||document.getElementById('ph-'+b.dataset.pi);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
+  else if(k==='change')openCg(true);else openRep(k);});
+  const cg=document.getElementById('cg-open'),has=(R.d.phases||[]).some(p=>(p.days||[]).some(x=>x.d>=today));if(cg&&document.getElementById('cg').hidden)cg.hidden=!has;}
 function drawKind(){const m=document.getElementById('rp-memo');m.placeholder=R.k==='photo'?'예: 욕실 벽 타일 1차 완료':R.k==='done'?'예: 타일 공정 끝났습니다. 줄눈 양생 중':'예: 줄눈 자재 2포 더 필요합니다';drawChecks();}
 function drawChecks(){const el=document.getElementById('rp-ck');if(!el)return;const p=(R.d.phases||[]).find(x=>x.name===document.getElementById('rp-ph').value);const cs=(p&&p.order&&p.order.checks)||[];
   el.innerHTML=R.k==='done'&&cs.length?'<div class="label">완료 기준 확인</div><ul class="ck">'+cs.map((c,i)=>'<li><input type="checkbox" id="ck'+i+'"><label for="ck'+i+'">'+esc(c)+'</label></li>').join('')+'</ul>':'';}
@@ -261,7 +313,8 @@ async function loadChanges(){const ul=document.getElementById('cg-list');if(!ul)
   try{const r=await fetch(SB_URL+'/rest/v1/rpc/get_changes',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify({t:tok})});if(!r.ok)return;
     const l=await r.json();ul.innerHTML=(l||[]).slice(0,8).map(x=>{const q=x.req||{};const w=q.type==='time'?fmt(q.d)+' '+ap(q.from)+' → '+ap(q.to):q.type==='date'?fmt(q.d)+' → '+fmt(q.nd)+' '+ap(q.to):fmt(q.d)+' 못 감';
       const st=x.decision==='ok'?'<span style="color:var(--done);font-weight:600">승인됨</span>':x.decision==='no'?'<span style="color:var(--warn);font-weight:600">거절됨 · 사장님께 전화</span>':'<span>확인 중</span>';
-      return '<li><b>'+esc(x.phase)+' · '+esc(w)+'</b>'+st+'</li>';}).join('');}catch(e){}}
+      return '<li><b>'+esc(x.phase)+' · '+esc(w)+'</b>'+st+'</li>';}).join('');
+    const wait=(l||[]).filter(x=>!x.decision).length,sm=document.getElementById('cg-sum');if(sm)sm.textContent=wait?'사장님 확인 중 '+wait+'건':(l||[]).length?'보낸 요청 '+Math.min(8,l.length)+'건 · 결과 보기':'출근 시간이나 날짜가 안 맞을 때';}catch(e){}}
 /* ===== 고객 전자서명 화면 (?s=링크번호) ===== */
 function sha256(str){const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
   const m=new TextEncoder().encode(str),l=m.length,n=((l+9+63)>>6)<<6,b=new Uint8Array(n);b.set(m);b[l]=0x80;const bits=l*8;const dv=new DataView(b.buffer);dv.setUint32(n-4,bits>>>0);dv.setUint32(n-8,Math.floor(bits/4294967296));
